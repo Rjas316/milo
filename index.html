@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>milo.</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* Custom scrollbar for a sleek look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #ffffff; }
+        ::-webkit-scrollbar-thumb { background: #000000; }
+        ::-webkit-scrollbar-thumb:hover { background: #333333; }
+        
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-white text-black min-h-screen flex flex-col antialiased selection:bg-black selection:text-white">
+
+    <!-- Navigation -->
+    <nav class="border-b-2 border-black sticky top-0 bg-white z-40">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i data-lucide="box" class="w-6 h-6 stroke-"></i>
+                <span class="font-bold text-2xl tracking-tighter">milo.</span>
+            </div>
+            
+            <div id="auth-nav" class="flex gap-4 items-center">
+                <!-- Logged Out State -->
+                <button onclick="openModal('signin')" class="auth-logged-out hidden text-sm font-semibold hover:underline decoration-2 underline-offset-4">Sign In</button>
+                <button onclick="openModal('signup')" class="auth-logged-out hidden bg-black text-white px-5 py-2 text-sm font-bold border-2 border-black hover:bg-white hover:text-black transition-colors">Sign Up</button>
+                
+                <!-- Logged In State -->
+                <span id="user-greeting" class="auth-logged-in hidden text-sm font-semibold"></span>
+                <button onclick="signOut()" class="auth-logged-in hidden border-2 border-black px-4 py-1.5 text-sm font-bold hover:bg-black hover:text-white transition-colors">Log Out</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-6xl mx-auto w-full px-6 py-16">
+        
+        <!-- Hero Section -->
+        <header class="mb-20 max-w-2xl">
+            <h1 class="text-5xl md:text-7xl font-extrabold mb-6 tracking-tighter leading-tight">Curated digital spaces.</h1>
+            <p class="text-lg md:text-xl text-gray-600 font-medium leading-relaxed">
+                Welcome to milo. A monochromatic directory of my web projects, applications, and experiments. 
+                Sign in to save your favorites or explore the grid below.
+            </p>
+        </header>
+
+        <!-- Projects Grid -->
+        <div class="flex items-center justify-between border-b-2 border-black pb-4 mb-8">
+            <h2 class="text-2xl font-bold tracking-tight">Index</h2>
+            <div class="flex gap-2">
+                <button class="p-2 border-2 border-black hover:bg-black hover:text-white transition-colors"><i data-lucide="grid" class="w-5 h-5"></i></button>
+                <button class="p-2 border-2 border-gray-200 text-gray-400 cursor-not-allowed"><i data-lucide="list" class="w-5 h-5"></i></button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="projects-container">
+            <!-- Project Cards (Generated via JS) -->
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t-2 border-black mt-auto">
+        <div class="max-w-6xl mx-auto px-6 py-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="font-bold tracking-tighter">milo. &copy; 2026</p>
+            <div class="flex gap-6">
+                <a href="#" class="hover:underline underline-offset-4 font-medium text-sm">Twitter</a>
+                <a href="#" class="hover:underline underline-offset-4 font-medium text-sm">GitHub</a>
+                <a href="#" class="hover:underline underline-offset-4 font-medium text-sm">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white border-4 border-black w-full max-w-md p-8 relative transform scale-95 transition-transform duration-300" id="modal-content">
+            
+            <button onclick="closeModal()" class="absolute top-4 right-4 p-1 hover:bg-black hover:text-white transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <h3 id="modal-title" class="text-3xl font-extrabold mb-2 tracking-tight">Sign In</h3>
+            <p id="modal-subtitle" class="text-gray-600 mb-8 font-medium">Welcome back to milo.</p>
+
+            <!-- Error/Success Message Box -->
+            <div id="auth-message" class="hidden mb-6 p-4 border-2 font-medium text-sm"></div>
+
+            <form id="auth-form" onsubmit="handleAuth(event)" class="flex flex-col gap-5">
+                
+                <div id="username-field" class="hidden flex-col gap-2">
+                    <label class="font-bold text-sm uppercase tracking-wider">Username</label>
+                    <input type="text" id="username" class="border-2 border-black p-3 outline-none focus:bg-black focus:text-white transition-colors" placeholder="e.g. milouser99">
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label class="font-bold text-sm uppercase tracking-wider">Email</label>
+                    <input type="email" id="email" required class="border-2 border-black p-3 outline-none focus:bg-black focus:text-white transition-colors" placeholder="you@example.com">
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label class="font-bold text-sm uppercase tracking-wider">Password</label>
+                    <input type="password" id="password" required class="border-2 border-black p-3 outline-none focus:bg-black focus:text-white transition-colors" placeholder="••••••••">
+                </div>
+
+                <button type="submit" id="submit-btn" class="mt-4 bg-black text-white font-bold py-4 text-lg border-2 border-black hover:bg-white hover:text-black transition-all flex justify-center items-center gap-2">
+                    <span id="submit-text">Sign In</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 text-center text-sm font-medium">
+                <span id="toggle-text">Don't have an account?</span> 
+                <button onclick="toggleAuthMode()" class="font-bold hover:underline underline-offset-4" id="toggle-btn">Sign Up</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Supabase Initialization (As Requested) ---
+        const { createClient } = supabase;
+        const supabaseUrl = 'https://roowfgqxhptizpfbgzhz.supabase.co'; // REPLACE WITH YOUR SUPABASE URL
+        const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvb3dmZ3F4aHB0aXpwZmJnemh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0NjYwMzAsImV4cCI6MjA5ODA0MjAzMH0.Mixzw38RxzaHqqjhJwIvl345NrzLROGN24dyr_NupJg'; // REPLACE WITH YOUR SUPABASE ANON KEY
+        const supabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+
+        // --- 2. State Management ---
+        let currentAuthMode = 'signin'; // 'signin' or 'signup'
+        let currentUser = null;
+
+        // --- 3. Mock Data for Websites ---
+        const websites = [
+            { title: "Onyx Protocol", desc: "Decentralized finance dashboard with a stark, brutalist interface.", link: "#" },
+            { title: "Void Studio", desc: "Creative agency portfolio highlighting monochromatic photography.", link: "#" },
+            { title: "Noir.js", desc: "A lightweight JavaScript framework for building terminal-like web experiences.", link: "#" },
+            { title: "Eclipse Blog", desc: "Minimalist markdown reading environment for technical writers.", link: "#" },
+            { title: "Graphite Editor", desc: "Distraction-free text editor tailored for screenwriters and authors.", link: "#" },
+            { title: "Mono Comm", desc: "E-commerce template designed specifically for high-end fashion brands.", link: "#" }
+        ];
+
+        // --- 4. Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderProjects();
+            
+            // Check active session on load
+            checkSession();
+
+            // Listen for auth state changes
+            supabaseClient.auth.onAuthStateChange((event, session) => {
+                updateUIForUser(session?.user || null);
+            });
+        });
+
+        function renderProjects() {
+            const container = document.getElementById('projects-container');
+            container.innerHTML = websites.map(site => `
+                <div class="group border-2 border-black p-6 flex flex-col h-full hover:bg-black hover:text-white transition-colors duration-300">
+                    <div class="flex justify-between items-start mb-4">
+                        <i data-lucide="globe" class="w-8 h-8 group-hover:stroke-white stroke-[1.5] transition-colors"></i>
+                        <a href="${site.link}" class="p-2 border-2 border-black group-hover:border-white rounded-full hover:bg-white hover:text-black transition-colors" title="Visit Site">
+                            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                    <h3 class="text-xl font-extrabold tracking-tight mb-2">${site.title}</h3>
+                    <p class="text-sm font-medium mb-6 opacity-80 flex-grow">${site.desc}</p>
+                    <div class="text-xs font-bold uppercase tracking-widest flex items-center gap-2 mt-auto">
+                        <span class="w-2 h-2 bg-green-500 rounded-full inline-block group-hover:bg-white"></span> Online
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // --- 5. Auth UI Logic ---
+        function openModal(mode) {
+            currentAuthMode = mode;
+            updateModalUI();
+            
+            const modal = document.getElementById('auth-modal');
+            const content = document.getElementById('modal-content');
+            
+            modal.classList.remove('hidden');
+            // Slight delay for transition to trigger
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            });
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('auth-modal');
+            const content = document.getElementById('modal-content');
+            
+            modal.classList.add('opacity-0');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.getElementById('auth-form').reset();
+                hideMessage();
+            }, 300); // match transition duration
+        }
+
+        function toggleAuthMode() {
+            currentAuthMode = currentAuthMode === 'signin' ? 'signup' : 'signin';
+            updateModalUI();
+            hideMessage();
+        }
+
+        function updateModalUI() {
+            const isSignUp = currentAuthMode === 'signup';
+            
+            document.getElementById('modal-title').textContent = isSignUp ? 'Create Account' : 'Sign In';
+            document.getElementById('modal-subtitle').textContent = isSignUp ? 'Join milo. to save your favorite sites.' : 'Welcome back to milo.';
+            document.getElementById('submit-text').textContent = isSignUp ? 'Sign Up' : 'Sign In';
+            document.getElementById('toggle-text').textContent = isSignUp ? 'Already have an account?' : 'Don\'t have an account?';
+            document.getElementById('toggle-btn').textContent = isSignUp ? 'Sign In' : 'Sign Up';
+            
+            const usernameField = document.getElementById('username-field');
+            if (isSignUp) {
+                usernameField.classList.remove('hidden');
+                usernameField.classList.add('flex');
+                document.getElementById('username').required = true;
+            } else {
+                usernameField.classList.add('hidden');
+                usernameField.classList.remove('flex');
+                document.getElementById('username').required = false;
+            }
+        }
+
+        function showMessage(text, isError = false) {
+            const msgBox = document.getElementById('auth-message');
+            msgBox.textContent = text;
+            msgBox.className = `mb-6 p-4 border-2 font-bold text-sm ${isError ? 'border-red-500 bg-red-50 text-red-700' : 'border-green-500 bg-green-50 text-green-700'}`;
+            msgBox.classList.remove('hidden');
+        }
+
+        function hideMessage() {
+            document.getElementById('auth-message').classList.add('hidden');
+        }
+
+        // --- 6. Supabase Integration Logic ---
+        async function checkSession() {
+            try {
+                const { data: { session }, error } = await supabaseClient.auth.getSession();
+                if (session) updateUIForUser(session.user);
+                else updateUIForUser(null);
+            } catch (err) {
+                console.warn("Please add valid Supabase keys to use authentication.");
+                updateUIForUser(null);
+            }
+        }
+
+        async function updateUIForUser(user) {
+            currentUser = user;
+            const loggedOutEls = document.querySelectorAll('.auth-logged-out');
+            const loggedInEls = document.querySelectorAll('.auth-logged-in');
+            
+            if (user) {
+                loggedOutEls.forEach(el => el.classList.add('hidden'));
+                loggedInEls.forEach(el => el.classList.remove('hidden'));
+                
+                // Fetch profile to get username
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('profiles')
+                        .select('username')
+                        .eq('id', user.id)
+                        .single();
+                        
+                    if (data && data.username) {
+                        document.getElementById('user-greeting').textContent = `Hello, ${data.username}`;
+                    } else {
+                        document.getElementById('user-greeting').textContent = `Hello, User`;
+                    }
+                } catch(e) {
+                    document.getElementById('user-greeting').textContent = `Hello, User`;
+                }
+            } else {
+                loggedInEls.forEach(el => el.classList.add('hidden'));
+                loggedOutEls.forEach(el => el.classList.remove('hidden'));
+                document.getElementById('user-greeting').textContent = '';
+            }
+        }
+
+        async function handleAuth(event) {
+            event.preventDefault();
+            hideMessage();
+            
+            // Check if placeholder keys are still being used
+            if(supabaseUrl === 'link' || supabaseAnonKey === 'anon key') {
+                showMessage("Database connection failed. Please replace 'link' and 'anon key' with actual Supabase credentials in the code.", true);
+                return;
+            }
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const btn = document.getElementById('submit-btn');
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Processing...';
+            lucide.createIcons();
+            btn.disabled = true;
+
+            try {
+                if (currentAuthMode === 'signup') {
+                    const username = document.getElementById('username').value;
+                    
+                    // 1. Sign up the user
+                    const { data: authData, error: authError } = await supabaseClient.auth.signUp({
+                        email,
+                        password,
+                    });
+
+                    if (authError) throw authError;
+
+                    // 2. Save the username to the profiles table
+                    if (authData.user) {
+                        const { error: profileError } = await supabaseClient
+                            .from('profiles')
+                            .insert([
+                                { id: authData.user.id, username: username }
+                            ]);
+                            
+                        if (profileError) {
+                            console.error("Profile creation error:", profileError);
+                            // Even if profile fails, auth might have succeeded.
+                            showMessage("Account created, but failed to save username.", true);
+                        } else {
+                            showMessage("Account created successfully! You can now sign in.");
+                            setTimeout(() => {
+                                toggleAuthMode(); // Switch to sign in mode
+                            }, 1500);
+                        }
+                    }
+
+                } else {
+                    // Sign In Flow
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({
+                        email,
+                        password,
+                    });
+
+                    if (error) throw error;
+                    
+                    closeModal();
+                }
+            } catch (error) {
+                showMessage(error.message, true);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                lucide.createIcons();
+            }
+        }
+
+        async function signOut() {
+            try {
+                if(supabaseUrl !== 'link') {
+                    await supabaseClient.auth.signOut();
+                }
+                updateUIForUser(null);
+            } catch (error) {
+                console.error("Error signing out:", error);
+            }
+        }
+    </script>
+</body>
+</html>
